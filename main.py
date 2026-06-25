@@ -123,10 +123,20 @@ def process_extracted_dataframe(df: pd.DataFrame, source_name: str) -> str:
 def get_dashboard_data():
     try:
         conn = sqlite3.connect('enterprise_data.db')
+        cursor = conn.cursor()
+        
+        # Check if sales_data table exists (failsafe for fresh deployments)
+        cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='sales_data'")
+        if not cursor.fetchone():
+            conn.close()
+            return Response(
+                content='{"status": "success", "data": [], "source_name": "sales_data Table"}',
+                media_type="application/json"
+            )
+            
         df = pd.read_sql_query("SELECT * FROM sales_data", conn)
         
         # Get source name from metadata
-        cursor = conn.cursor()
         source_name = "sales_data Table"
         try:
             cursor.execute("SELECT value FROM etl_metadata WHERE key = 'source_name'")
