@@ -306,13 +306,13 @@ function App() {
               initial={{ scale: 0.95, y: 20 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.95, y: 20 }}
-              className="bg-slate-900 border border-cyan-500/30 rounded-2xl max-w-4xl w-full shadow-2xl overflow-hidden flex flex-col relative"
+              className="bg-slate-900 border border-cyan-500/30 rounded-2xl max-w-4xl w-full max-h-[90vh] shadow-2xl overflow-hidden flex flex-col relative"
             >
               {/* Decorative glow behind modal content */}
               <div className="absolute -top-10 -left-10 w-40 h-40 bg-cyan-500/10 rounded-full filter blur-3xl pointer-events-none"></div>
 
               {/* Modal Header */}
-              <div className="p-4 border-b border-white/10 bg-slate-950/50 flex items-center gap-3 relative z-10">
+              <div className="p-4 border-b border-white/10 bg-slate-950/50 flex items-center gap-3 relative z-10 shrink-0">
                 <RefreshCw size={20} className="animate-spin text-cyan-400 shrink-0" />
                 <div>
                   <h3 className="text-sm sm:text-base font-bold text-cyan-300">
@@ -323,7 +323,7 @@ function App() {
               </div>
 
               {/* Video Player */}
-              <div className="relative bg-black aspect-video w-full overflow-hidden flex items-center justify-center border-b border-white/5">
+              <div className="relative bg-black aspect-video w-full max-h-[45vh] sm:max-h-[55vh] overflow-hidden flex items-center justify-center border-b border-white/5 grow">
                 <video
                   src="/video.mp4"
                   autoPlay
@@ -353,7 +353,7 @@ function App() {
               </div>
 
               {/* Modal Footer (Info & Progress Bar) */}
-              <div className="p-4 sm:p-5 bg-slate-950/50 font-mono text-xs sm:text-sm relative z-10">
+              <div className="p-4 sm:p-5 bg-slate-950/50 font-mono text-xs sm:text-sm relative z-10 shrink-0">
                 <p className="text-gray-300">Standardizing schema structures, mapping columns and cleaning records in background.</p>
                 <div className="w-full bg-white/10 rounded-full h-1.5 mt-3 overflow-hidden">
                   <motion.div 
