@@ -3,6 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Database, Activity, CheckCircle, AlertTriangle, RefreshCw, FileSpreadsheet, Globe, Server, Play, Upload, HelpCircle, Download, ChevronLeft, ChevronRight, Trash2 } from 'lucide-react';
 
 function App() {
+  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
+
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -95,7 +97,7 @@ function App() {
   const fetchETLData = () => {
     setLoading(true);
     setError(null);
-    fetch('http://127.0.0.1:8000/api/dashboard-data')
+    fetch(`${API_BASE_URL}/api/dashboard-data`)
       .then(res => {
         if (!res.ok) {
           throw new Error(`HTTP error! status: ${res.status}`);
@@ -158,7 +160,7 @@ function App() {
       const formData = new FormData();
       formData.append('file', selectedFile);
 
-      fetch('http://127.0.0.1:8000/api/run-etl-file', {
+      fetch(`${API_BASE_URL}/api/run-etl-file`, {
         method: 'POST',
         body: formData
       })
@@ -188,7 +190,7 @@ function App() {
       })
     };
 
-    fetch('http://127.0.0.1:8000/api/run-etl', {
+    fetch(`${API_BASE_URL}/api/run-etl`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
@@ -245,7 +247,7 @@ function App() {
     if (window.confirm("Are you sure you want to clear all data from the database?")) {
       setLoading(true);
       setError(null);
-      fetch('http://127.0.0.1:8000/api/clear-data', {
+      fetch(`${API_BASE_URL}/api/clear-data`, {
         method: 'POST'
       })
         .then(res => res.json())
