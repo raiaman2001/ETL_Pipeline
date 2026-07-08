@@ -33,6 +33,9 @@ def process_extracted_dataframe(df: pd.DataFrame, source_name: str) -> str:
     if df.empty:
         raise Exception("Extracted data is empty.")
 
+    # Drop duplicate records
+    df = df.drop_duplicates().copy()
+
     # Normalize column names to lowercase and strip spaces
     df.columns = [col.lower().strip() for col in df.columns]
     
@@ -40,7 +43,8 @@ def process_extracted_dataframe(df: pd.DataFrame, source_name: str) -> str:
     col_mappings = {
         'customer_name': ['customer_name', 'name', 'customer', 'username', 'client', 'supplier', 'employee_name', 'ename', 'first_name'],
         'purchase_amount': ['purchase_amount', 'amount', 'price', 'value', 'total', 'purchaseamount', 'salary', 'income'],
-        'status': ['status', 'state', 'payment_status']
+        'status': ['status', 'state', 'payment_status'],
+        'order_date': ['order_date', 'date', 'created_at', 'timestamp', 'dob']
     }
     
     # Check if any original column maps to purchase_amount
@@ -91,12 +95,34 @@ def process_extracted_dataframe(df: pd.DataFrame, source_name: str) -> str:
     df['purchase_amount'] = df['purchase_amount'].astype(str).str.replace(r'[^\d\.]', '', regex=True)
     df['purchase_amount'] = pd.to_numeric(df['purchase_amount'], errors='coerce').fillna(1.0)
     
+    # Standardize Date Format
+    if 'order_date' in df.columns:
+        df['order_date'] = pd.to_datetime(df['order_date'], errors='coerce').dt.strftime('%Y-%m-%d')
+    else:
+        df['order_date'] = datetime.now().strftime("%Y-%m-%d")
+
     # Keep records where amount is valid and greater than 0 (only if amount column was present)
     if has_amount_column:
         clean_df = df[df['purchase_amount'] > 0].copy()
     else:
         clean_df = df.copy()
     clean_df['processed_date'] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    # Calculated Columns
+    clean_df['tax_amount'] = clean_df['purchase_amount'] * 0.18
+    clean_df['total_amount'] = clean_df['purchase_amount'] + clean_df['tax_amount']
+
+    # Table Join (Merge with a status reference table)
+    status_ref = pd.DataFrame({
+        'status': ['completed', 'failed', 'pending'],
+        'status_code': [1, 0, 2]
+    })
+    clean_df = pd.merge(clean_df, status_ref, on='status', how='left')
+    clean_df['status_code'] = clean_df['status_code'].fillna(-1).astype(int)
+
+    # Retain only standard ETL columns so that original untransformed columns are dropped
+    standard_columns = ['id', 'customer_name', 'purchase_amount', 'tax_amount', 'total_amount', 'status', 'status_code', 'order_date', 'processed_date']
+    clean_df = clean_df[[col for col in standard_columns if col in clean_df.columns]]
 
     # 3. LOAD
     # Convert complex object columns (like dict or list) to string representation for SQLite compatibility
@@ -238,7 +264,7 @@ def clear_data():
         cursor = conn.cursor()
         # Drop and recreate empty table
         cursor.execute("DROP TABLE IF EXISTS sales_data")
-        cursor.execute("CREATE TABLE sales_data (id INTEGER, customer_name TEXT, purchase_amount REAL, status TEXT, processed_date TEXT)")
+        cursor.execute("CREATE TABLE sales_data (id INTEGER, customer_name TEXT, purchase_amount REAL, tax_amount REAL, total_amount REAL, status TEXT, status_code INTEGER, order_date TEXT, processed_date TEXT)")
         # Reset source name in etl_metadata
         cursor.execute("CREATE TABLE IF NOT EXISTS etl_metadata (key TEXT UNIQUE, value TEXT)")
         cursor.execute("INSERT OR REPLACE INTO etl_metadata (key, value) VALUES ('source_name', 'sales_data Table')")
